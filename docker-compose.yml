@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: lifeos-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: lifeos_db
+      POSTGRES_USER: lifeos_user
+      POSTGRES_PASSWORD: 123456783
+    ports:
+      - "5434:5432"
+    volumes:
+      - lifeos_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lifeos_user -d lifeos_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  lifeos_postgres_data:
