@@ -1,4 +1,4 @@
-
+import { CalendarDays } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -7,13 +7,21 @@ import {
   Wallet,
   Brain,
   MessageSquare,
+  LogOut,
   Settings,
   X
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { authService } from "../../services/authService";
 
 const navigation = [
   { name: "Dashboard", path: "/", icon: LayoutDashboard },
   { name: "Tasks", path: "/tasks", icon: CheckSquare },
+  {
+  name: "Schedule",
+  path: "/schedule",
+  icon: CalendarDays
+},
   { name: "Learning", path: "/learning", icon: BookOpen },
   { name: "Finance", path: "/finance", icon: Wallet },
   { name: "Knowledge", path: "/knowledge", icon: Brain },
@@ -27,6 +35,14 @@ type SidebarProps = {
 };
 
 export default function Sidebar({ open, onClose }: SidebarProps) {
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    authService.logout();
+    onClose();
+    navigate("/login", { replace: true });
+  };
+
   return (
     <>
       {open && (
@@ -83,6 +99,14 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
               <p className="text-xs text-slate-400">Personal account</p>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="mt-4 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-400 hover:bg-slate-800 hover:text-white"
+          >
+            <LogOut size={17} />
+            Sign out
+          </button>
         </div>
       </aside>
     </>

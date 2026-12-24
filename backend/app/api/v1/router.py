@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_db
 from app.config import settings
 from app.api.v1.auth import router as auth_router
+from app.api.v1.tasks import router as tasks_router
 
 
 api_router = APIRouter()
@@ -30,3 +31,5 @@ def database_health(db: Session = Depends(get_db)):
     }
 
 api_router.include_router(auth_router)
+
+api_router.include_router(tasks_router)
