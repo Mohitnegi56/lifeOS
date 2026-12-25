@@ -1,0 +1,38 @@
+groups:
+  - name: lifeos_api_alerts
+    rules:
+      - alert: LifeOSApiDown
+        expr: up{job="lifeos-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "LifeOS API is unreachable"
+          description: "Prometheus cannot scrape /metrics from the LifeOS backend for more than 1 minute."
+
+      - alert: LifeOSHigh5xxErrorRate
+        expr: rate(lifeos_http_requests_5xx_total[5m]) / clamp_min(rate(lifeos_http_requests_total[5m]), 0.001) > 0.05
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High 5xx error rate on LifeOS API"
+          description: "More than 5% of API requests are returning 5xx responses over the last 5 minutes."
+
+      - alert: LifeOSHighLatency
+        expr: lifeos_http_request_duration_ms_avg > 1000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated LifeOS API average latency"
+          description: "Average HTTP request duration exceeded 1000ms for 5 minutes."
+
+      - alert: LifeOSRateLimitSpike
+        expr: increase(lifeos_rate_limited_requests_total[5m]) > 25
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Spike in rate-limited requests"
+          description: "More than 25 requests were rejected with HTTP 429 in the last 5 minutes."

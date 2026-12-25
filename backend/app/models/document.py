@@ -1,7 +1,7 @@
 
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -28,6 +28,8 @@ class Document(Base):
 
     file_size: Mapped[int] = mapped_column(Integer, nullable=False)
 
+    extracted_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+
     status: Mapped[str] = mapped_column(
         String(30),
         default="processing",
@@ -40,3 +42,9 @@ class Document(Base):
     )
 
     user = relationship("User", back_populates="documents")
+    chunks = relationship(
+        "DocumentChunk",
+        back_populates="document",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )

@@ -9,6 +9,10 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { taskService, type Task } from "../services/taskService";
+import {
+  analyticsService,
+  type AnalyticsDashboard
+} from "../services/analyticsService";
 
 function getLocalDateKey(value: Date) {
   const offset = value.getTimezoneOffset();
@@ -25,6 +29,9 @@ export default function Dashboard() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [analytics, setAnalytics] = useState<AnalyticsDashboard | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
+  const [analyticsError, setAnalyticsError] = useState("");
 
   const loadTasks = async () => {
     try {
@@ -38,8 +45,20 @@ export default function Dashboard() {
     }
   };
 
+  const loadAnalytics = async () => {
+    try {
+      setAnalytics(await analyticsService.getDashboard());
+      setAnalyticsError("");
+    } catch {
+      setAnalyticsError("Unable to load your personalized insights.");
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  };
+
   useEffect(() => {
     void loadTasks();
+    void loadAnalytics();
   }, []);
 
   const todayKey = getLocalDateKey(new Date());
@@ -194,6 +213,173 @@ export default function Dashboard() {
                 </span>
               </div>
             ))}
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-4">
+        <div>
+          <p className="text-sm font-medium text-blue-600">PERSONAL ANALYTICS</p>
+          <h3 className="mt-1 text-xl font-semibold text-slate-900">Insights for your workspace</h3>
+        </div>
+        {analyticsError && (
+          <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-600">
+            {analyticsError}
+          </div>
+        )}
+        {analyticsLoading ? (
+          <p className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+            Calculating your personal insights...
+          </p>
+        ) : analytics && (
+          <div className="grid gap-5 md:grid-cols-2">
+            <article className="rounded-2xl border border-slate-200 bg-white p-5">
+              <h4 className="font-semibold text-slate-900">Spending forecast</h4>
+              {analytics.spending_forecast.forecast_amount === null ? (
+                <p className="mt-3 text-sm text-slate-500">
+                  Add expenses across three or more months to see a forecast.
+                </p>
+              ) : (
+                <>
+                  <p className="mt-3 text-2xl font-bold text-slate-900">
+                    {analytics.spending_forecast.forecast_amount.toLocaleString(undefined, {
+                      maximumFractionDigits: 2
+                    })}
+                  </p>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Estimated for {analytics.spending_forecast.forecast_month} ·{" "}
+                    {analytics.spending_forecast.method.replace("_", " ")}
+                  </p>
+                </>
+              )}
+              <div className="mt-4 space-y-2">
+                {analytics.spending_forecast.history.map((point) => {
+                  const maxAmount = Math.max(
+                    1,
+                    ...analytics.spending_forecast.history.map((item) => item.amount)
+                  );
+                  return (
+                    <div key={point.month} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-2 text-xs">
+                      <span className="text-slate-500">{point.month}</span>
+                      <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                        <div
+                          className="h-full rounded-full bg-blue-500"
+                          style={{ width: `${Math.min(100, point.amount / maxAmount * 100)}%` }}
+                        />
+                      </div>
+                      <span className="text-slate-700">{point.amount.toLocaleString()}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </article>
+
+            <article className="rounded-2xl border border-slate-200 bg-white p-5">
+              <h4 className="font-semibold text-slate-900">Productivity patterns</h4>
+              {analytics.productivity.clusters.length === 0 ? (
+                <p className="mt-3 text-sm text-slate-500">
+                  Log completed tasks or study sessions on different days to discover patterns.
+                </p>
+              ) : (
+                <>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Clustering {analytics.productivity.sample_days} days of task and study activity.
+                  </p>
+                  <ul className="mt-4 space-y-3">
+                    {analytics.productivity.clusters.map((cluster) => (
+                      <li key={cluster.label} className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-medium text-slate-800">{cluster.label}</p>
+                          <p className="text-xs text-slate-500">
+                            {cluster.average_tasks_completed} tasks · {cluster.average_study_minutes} study minutes per day
+                          </p>
+                        </div>
+                        <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">
+                          {cluster.days} days
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </article>
+
+            <article className="rounded-2xl border border-slate-200 bg-white p-5">
+              <h4 className="font-semibold text-slate-900">Learning recommendations</h4>
+              <ul className="mt-3 space-y-3">
+                {analytics.learning_recommendations.map((recommendation) => (
+                  <li key={`${recommendation.kind}-${recommendation.title}`} className="border-l-2 border-blue-200 pl-3">
+                    <p className="text-sm font-medium text-slate-800">{recommendation.title}</p>
+                    <p className="mt-1 text-sm text-slate-500">{recommendation.message}</p>
+                  </li>
+                ))}
+              </ul>
+              <Link to="/learning" className="mt-4 inline-flex text-sm font-medium text-blue-600 hover:text-blue-700">
+                Open Learning Hub <ArrowRight size={16} className="ml-1" />
+              </Link>
+            </article>
+
+            <article className="rounded-2xl border border-slate-200 bg-white p-5">
+              <h4 className="font-semibold text-slate-900">Model evaluation</h4>
+              <div className="mt-3 space-y-4 text-sm">
+                <div>
+                  <p className="font-medium text-slate-700">Expense categorization</p>
+                  {analytics.model_evaluation.expense_categorization.available &&
+                  analytics.model_evaluation.expense_categorization.accuracy !== null ? (
+                    <p className="mt-1 text-slate-500">
+                      Accuracy {(analytics.model_evaluation.expense_categorization.accuracy! * 100).toFixed(0)}% on{" "}
+                      {analytics.model_evaluation.expense_categorization.evaluation_samples} held-out labels.
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-slate-500">
+                      {analytics.model_evaluation.expense_categorization.reason}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <p className="font-medium text-slate-700">Spending forecast</p>
+                  {analytics.model_evaluation.spending_forecast.available ? (
+                    <p className="mt-1 text-slate-500">
+                      Backtest average error: {analytics.model_evaluation.spending_forecast.mae?.toLocaleString()} across{" "}
+                      {analytics.model_evaluation.spending_forecast.backtest_months} months.
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-slate-500">
+                      {analytics.model_evaluation.spending_forecast.reason}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <p className="font-medium text-slate-700">Productivity clustering</p>
+                  {analytics.model_evaluation.productivity_clustering.available &&
+                  analytics.model_evaluation.productivity_clustering.silhouette_score !== null ? (
+                    <p className="mt-1 text-slate-500">
+                      Silhouette {analytics.model_evaluation.productivity_clustering.silhouette_score.toFixed(2)} across{" "}
+                      {analytics.model_evaluation.productivity_clustering.cluster_count} clusters (inertia{" "}
+                      {analytics.model_evaluation.productivity_clustering.inertia?.toFixed(2)}).
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-slate-500">
+                      {analytics.model_evaluation.productivity_clustering.reason}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <p className="font-medium text-slate-700">Learning recommendations</p>
+                  {analytics.model_evaluation.learning_recommendations.available ? (
+                    <p className="mt-1 text-slate-500">
+                      {analytics.model_evaluation.learning_recommendations.recommendation_count} recommendations ·{" "}
+                      {analytics.model_evaluation.learning_recommendations.priority_order_valid ? "priority ordered" : "unordered"} ·{" "}
+                      actionable {((analytics.model_evaluation.learning_recommendations.actionable_ratio ?? 0) * 100).toFixed(0)}%.
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-slate-500">
+                      {analytics.model_evaluation.learning_recommendations.reason}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </article>
           </div>
         )}
       </section>

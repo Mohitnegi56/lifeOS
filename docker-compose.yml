@@ -1,14 +1,13 @@
 services:
   postgres:
-    image: postgres:16-alpine
-    container_name: lifeos-postgres
+    image: pgvector/pgvector:pg16
     restart: unless-stopped
     environment:
       POSTGRES_DB: lifeos_db
       POSTGRES_USER: lifeos_user
-      POSTGRES_PASSWORD: 123456783
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the repository-root .env file}
     ports:
-      - "5434:5432"
+      - "127.0.0.1:5434:5432"
     volumes:
       - lifeos_postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -17,5 +16,70 @@ services:
       timeout: 5s
       retries: 10
 
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      DEBUG: ${DEBUG:-false}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: lifeos_db
+      DB_USER: lifeos_user
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the repository-root .env file}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in the repository-root .env file}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      RATE_LIMIT_REQUESTS_PER_MINUTE: ${RATE_LIMIT_REQUESTS_PER_MINUTE:-120}
+      AUTH_RATE_LIMIT_REQUESTS_PER_MINUTE: ${AUTH_RATE_LIMIT_REQUESTS_PER_MINUTE:-20}
+      METRICS_ENABLED: ${METRICS_ENABLED:-true}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+      REMINDER_POLL_SECONDS: ${REMINDER_POLL_SECONDS:-60}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - fastembed_cache:/home/lifeos/.cache/fastembed_cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=3)",
+        ]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
 volumes:
   lifeos_postgres_data:
+  fastembed_cache:

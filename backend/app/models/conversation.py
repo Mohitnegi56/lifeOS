@@ -50,3 +50,9 @@ class Conversation(Base):
         passive_deletes=True,
         order_by="ConversationMessage.created_at"
     )
+    approvals = relationship(
+        "AgentApproval",
+        back_populates="conversation",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )

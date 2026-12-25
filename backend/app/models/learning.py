@@ -1,7 +1,7 @@
 
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -26,6 +26,8 @@ class Learning(Base):
         String(500),
         nullable=True
     )
+
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     status: Mapped[str] = mapped_column(
         String(30),
@@ -55,3 +57,18 @@ class Learning(Base):
     )
 
     user = relationship("User", back_populates="learning_items")
+    sessions = relationship(
+        "LearningSession",
+        back_populates="learning",
+        cascade="all, delete-orphan"
+    )
+    revisions = relationship(
+        "RevisionSchedule",
+        back_populates="learning",
+        cascade="all, delete-orphan"
+    )
+    quizzes = relationship(
+        "LearningQuiz",
+        back_populates="learning",
+        cascade="all, delete-orphan"
+    )

@@ -28,6 +28,12 @@ class Expense(Base):
 
     category: Mapped[str] = mapped_column(String(100), nullable=False)
 
+    category_source: Mapped[str] = mapped_column(
+        String(30),
+        default="keyword_rules",
+        nullable=False,
+    )
+
     transaction_type: Mapped[str] = mapped_column(
         String(20),
         default="expense",

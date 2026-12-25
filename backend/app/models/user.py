@@ -64,6 +64,13 @@ class User(Base):
         passive_deletes=True
     )
 
+    monthly_budgets = relationship(
+        "MonthlyBudget",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True
+    )
+
     documents = relationship(
         "Document",
         back_populates="user",
