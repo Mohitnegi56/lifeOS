@@ -22,7 +22,7 @@ jobs:
       DEBUG: "false"
       DB_PASSWORD: ci-test-password
       JWT_SECRET_KEY: ci-test-secret-for-tests-32-bytes-long
-      DATABASE_URL: sqlite+pysqlite:///:memory:
+      DATABASE_URL: "sqlite+pysqlite:///:memory:"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
